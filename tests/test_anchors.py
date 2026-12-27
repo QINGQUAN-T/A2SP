@@ -18,12 +18,11 @@ Run:  python tests/test_anchors.py   (or pytest tests/test_anchors.py)
 from __future__ import annotations
 
 import math
+import os
 import pathlib
 import sys
 
-try:
-    import a2sp  # noqa: F401  (prefer the installed package)
-except ImportError:  # dev checkout / zero-install usage
+if os.environ.get("A2SP_TEST_INSTALLED") != "1":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from a2sp.core import reduced_rk4, reduced_solution, residual  # noqa: E402
@@ -37,6 +36,8 @@ def check(name: str, expected: float, computed: float, tol: float) -> None:
     diff = abs(computed - expected)
     ok = diff <= tol
     RESULTS.append((name, expected, computed, diff, ok))
+    # Direct execution prints the table; pytest must also fail on a mismatch.
+    assert ok, f"{name}: expected {expected}, computed {computed}, |diff|={diff} > {tol}"
 
 
 # ---------------------------------------------------------------- polymer

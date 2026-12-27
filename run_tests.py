@@ -15,6 +15,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 def main() -> int:
     suites = [
         HERE / "tests" / "test_anchors.py",
+        HERE / "tests" / "test_machine.py",
         HERE / "tests" / "test_sim.py",
         HERE / "tests" / "test_validation.py",
     ]

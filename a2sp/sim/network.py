@@ -16,6 +16,7 @@ mean field and is approached by the network engine at large N (paper A Sec. 5).
 
 from __future__ import annotations
 
+import math
 import random
 
 import numpy as np
@@ -29,11 +30,11 @@ def configuration_model(N: int, mean_degree: float, seed: int = 0) -> list[list[
     Raises ValueError for N < 2 or mean_degree <= 0 (audit H1 fix — a
     non-positive mean degree previously spun in an infinite loop).
     """
-    if N < 2:
-        raise ValueError("N must be at least 2")
-    if not (mean_degree > 0.0):
+    if not isinstance(N, (int, np.integer)) or N < 2:
+        raise ValueError("N must be an integer >= 2")
+    if not (math.isfinite(mean_degree) and mean_degree > 0.0):
         raise ValueError(
-            "mean_degree must be positive: a Poisson(0) degree sequence has "
+            "mean_degree must be positive and finite: a Poisson(0) degree sequence has "
             "no edges and no even-sum redraw can ever succeed (audit H1)"
         )
     rng = random.Random(seed)
@@ -141,17 +142,18 @@ def network_ctmc(
         raise ValueError("adjacency list must be non-empty")
     alpha = float(alpha)
     mu = float(mu)
-    if not (alpha > 0.0 and mu > 0.0):
-        raise ValueError(
-            "require alpha > 0 and mu > 0 (see a2sp.sim.wellmixed: "
-            "alpha = 0 or mu = 0 degenerates the two-step channel; audit H2)"
-        )
-    if not (k1 > 0.0):
-        raise ValueError("k1 must be positive")
-    if not (0.0 < eps < 1.0):
-        raise ValueError("eps (initial spreader fraction) must lie in (0, 1) (audit M1)")
+    k1 = float(k1)
+    eps = float(eps)
+    if not (math.isfinite(alpha) and math.isfinite(mu) and alpha > 0.0 and mu > 0.0):
+        raise ValueError("require finite alpha > 0 and mu > 0")
+    if not (math.isfinite(k1) and k1 > 0.0):
+        raise ValueError("k1 must be positive and finite")
+    if not (math.isfinite(eps) and 0.0 < eps < 1.0):
+        raise ValueError("eps must be finite and lie in (0, 1)")
     if max_events is None:
         max_events = 200 * N
+    if not isinstance(max_events, (int, np.integer)) or max_events <= 0:
+        raise ValueError("max_events must be a positive integer or None")
     rng = random.Random(seed)
     gamma = alpha + mu
 
@@ -207,12 +209,14 @@ def network_ctmc(
 
     nI = sum(1 for s in status if s == 0)
     exits = r1 + r2
-    truncated = events >= max_events  # audit M2 fix
+    # Exhausting the budget exactly on the final natural event is not truncation.
+    truncated = events >= max_events and a0 > 0.0
     return {
         "alpha": alpha,
         "mu": mu,
         "N": N,
         "eps": eps,
+        "n_seed": n_seed,
         "seed": seed,
         "x1": r1 / exits if exits else float("nan"),
         "x2": r2 / exits if exits else float("nan"),

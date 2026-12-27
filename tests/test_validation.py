@@ -22,14 +22,13 @@ L3  __version__ must match the release version
 from __future__ import annotations
 
 import math
+import os
 import pathlib
 import sys
 
 import numpy as np
 
-try:
-    import a2sp  # noqa: F401  (prefer the installed package, as in the other suites)
-except ImportError:  # dev checkout / zero-install usage
+if os.environ.get("A2SP_TEST_INSTALLED") != "1":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from a2sp import __version__  # noqa: E402
@@ -245,7 +244,20 @@ def test_m6_critical_line_guard():
 
 
 def test_l3_version_consistency():
-    assert __version__ == "0.1.0"
+    # Every release file must carry the same version.
+    import json
+    import pathlib
+    import re
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    pp = (root / "pyproject.toml").read_text(encoding="utf-8")
+    m = re.search(r'^version = "([^"]+)"', pp, re.M)
+    assert m and m.group(1) == __version__, "pyproject version"
+    zj = json.loads((root / ".zenodo.json").read_text(encoding="utf-8"))
+    assert zj["version"] == "v" + __version__, ".zenodo.json version"
+    cff = (root / "CITATION.cff").read_text(encoding="utf-8")
+    m = re.search(r"^version:\s*(\S+)", cff, re.M)
+    assert m and m.group(1) == "v" + __version__, "CITATION.cff version"
 
 
 # ------------------------------------------------------------------- M5/L2
@@ -311,6 +323,93 @@ def test_n6_extrapolation_exact_ratio():
     # exact-ratio weights must still converge and stay accurate
     d = rum.terminal_composition_ode(0.3, 0.5)
     assert d["converged"] and abs(d["x2"] - d["theory_x2"]) < 1e-9
+
+
+# ------------------------------------------------- v0.2.1 robustness fixes
+
+
+def test_v021_reduced_rk4_rejects_invalid_controls():
+    cases = [
+        (1.0, 1.0, float("nan"), 0.5, 100),
+        (1.0, 1.0, 0.0, 0.0, 100),
+        (1.0, 1.0, 0.0, float("inf"), 100),
+        (1.0, 1.0, 0.0, 0.5, 1.5),
+    ]
+    for args in cases:
+        try:
+            reduced_rk4(*args)
+        except ValueError:
+            continue
+        raise AssertionError(f"invalid RK4 input must raise: {args}")
+
+
+def test_v021_extreme_ratio_avoids_intermediate_overflow():
+    expected = -1e300 * (600.0 * math.log(10.0))
+    for value in (
+        reduced_solution(1e300, 1.0, 1e-300, 0.0),
+        reduced_solution(np.array([1e300]), 1.0, 1e-300, 0.0)[0],
+    ):
+        assert math.isfinite(value)
+        assert abs(value - expected) < 1e288
+
+    # Zero initial state: do not evaluate an overflowing 0*exp(kappa*L).
+    for value in (
+        reduced_solution(1.0, 2.0, 1e-300, 0.0),
+        reduced_solution(np.array([1.0]), 2.0, 1e-300, 0.0)[0],
+    ):
+        assert math.isfinite(value)
+        assert abs(value + 1e300) < 1e287
+
+    # Log branch: y0*(x/x0) is finite even though y0/x0 overflows.
+    for value in (
+        reduced_solution(1e-300, 1.0, 1e-300, 1e300),
+        reduced_solution(np.array([1e-300]), 1.0, 1e-300, 1e300)[0],
+    ):
+        assert abs(value - 1e300) < 1e287
+
+
+def test_v021_terminal_ode_validates_controls():
+    cases = [
+        {"eps": 0.0},
+        {"t_end": 0.0},
+        {"n": 1.5},
+        {"rtol": 0.0},
+        {"max_rounds": 0},
+    ]
+    for kwargs in cases:
+        try:
+            rum.terminal_composition_ode(1.0, 1.0, **kwargs)
+        except ValueError:
+            continue
+        raise AssertionError(f"invalid terminal-ODE controls must raise: {kwargs}")
+
+
+def test_v021_anchor_checks_assert_under_pytest_style_calls():
+    import runpy
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    for relative in ("tests/test_anchors.py", "tests/test_machine.py"):
+        namespace = runpy.run_path(str(root / relative))
+        try:
+            namespace["check"]("intentional failure", 1.0, 0.0, 0.5)
+        except AssertionError:
+            continue
+        raise AssertionError(f"{relative} check() did not assert on a numeric mismatch")
+
+
+def test_v021_integrate_rejects_bad_record_every_and_nonfinite_time():
+    for record in (0, -1, 1.5):
+        try:
+            integrate(lambda t, y: y, [1.0], 0.0, 1.0, 10, record)
+        except ValueError:
+            continue
+        raise AssertionError(f"record_every={record} must raise")
+    try:
+        integrate(lambda t, y: y, [1.0], 0.0, float("nan"), 10)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-finite t_end must raise")
 
 
 if __name__ == "__main__":

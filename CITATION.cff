@@ -1,7 +1,8 @@
 cff-version: 1.2.0
 message: "If you use A2SP, please cite it using this metadata, together with the papers referenced in the README."
 title: "A2SP: Asymmetric Two-Step Pairing framework toolkit"
-version: v0.1.0
+version: v0.2.1
+doi: "10.5281/zenodo.23883288"
 authors:
   - family-names: Tang
     given-names: Qingquan
@@ -9,15 +10,21 @@ authors:
     email: qqtang@wtu.edu.cn
 abstract: >-
   Reference implementation of the Asymmetric Two-Step Pairing (A2SP) framework:
-  one pairing kernel, any domain. Every A2SP channel rate carries a common
+  one pairing kernel for domains sharing the two-step pairing structure. Every A2SP channel rate carries a common
   carrier factor that cancels exactly in the reduced trajectory equations
   dY/dX = -1 + kappa*Y/X (resonance line kappa = 1), leaving closed-form,
-  fit-free laws. The kernel source is the unified theory of generalized
-  step-growth polymerization; the first application is two-stage rumor
-  spreading (Maki-Thompson). Includes two runnable examples (rumor model with
-  network cascade; step-growth polymerization core), 53 regression tests
-  (23 published-anchor), and stochastic engines (Gillespie well-mixed with pair
-  self-correction; configuration-model network CTMC).
+  fit-free laws. The kernel was first derived for the reactive-intermediate
+  polycondensation by Kihara et al. (Macromolecules 1999, 32, 4776-4783,
+  Appendix Eq. (15)); the toolkit implements that conceded core as a
+  chemistry-neutral building block. Three domains share one core:
+  generalized step-growth polymerization (the kernel source), two-stage
+  rumor spreading (Maki-Thompson), and two-station molecular machines with
+  effective kinetic gating (ensemble-averaged paused inventory at fuel
+  exhaustion, alpha-free complete-conversion branch, gating inversion).
+  Includes three runnable examples, four regression suites, and stochastic
+  engines (Gillespie well-mixed with pair self-correction; configuration-model
+  network CTMC). Version 0.2.1 clarifies the domain-extension contract and
+  hardens inversion, numerical-input, and pytest behavior.
 keywords:
   - A2SP
   - asymmetric two-step pairing
@@ -25,17 +32,35 @@ keywords:
   - kinetic asymmetry
   - rumour spreading
   - Maki-Thompson
+  - molecular machines
+  - allosteric cooperativity
   - exact solutions
 license: MIT
-doi: 10.5281/zenodo.23883289
 references:
-  - title: "A Unified Theory for Generalized Step-Growth Polymerization: From Flory's Equal-Reactivity to Kinetic Symmetry-Breaking"
+  - title: "Significance of Stoichiometric Imbalance in Step Polymerization via Reactive Intermediate"
+    type: article
+    authors:
+      - family-names: Kihara
+        given-names: N.
+      - family-names: Komatsu
+        given-names: S.
+      - family-names: Takata
+        given-names: T.
+      - family-names: Endo
+        given-names: T.
+    journal: Macromolecules
+    volume: 32
+    pages: "4776-4783"
+    year: 1999
+    doi: 10.1021/ma981835l
+    notes: "Founding reactive-intermediate study; the conceded kernel (Appendix, Eq. (15))."
+  - title: "A Theory for Generalized AA+BB Step-Growth Polymerization: From Flory's Equal-Reactivity to Kinetic Symmetry-Breaking"
     type: article
     authors:
       - family-names: Tang
         given-names: Qingquan
     doi: 10.26434/chemrxiv.15009468/v1
-    notes: "Kernel source (JACS submission; ChemRxiv preprint)."
+    notes: "Kernel source (terminal-state, distributional and design theory; ChemRxiv preprint)."
   - title: "Terminal-state theorems for a two-stage Maki-Thompson rumor model: final size, stifler composition, and non-identifiability from pooled statistics"
     type: article
     authors:

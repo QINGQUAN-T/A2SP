@@ -4,7 +4,7 @@ Closed-form laws of generalized AA + BB step-growth polymerization with
 kinetic asymmetry alpha = k2/k (two-site kinetic scheme). All formulas are
 transcribed from the manuscript / Supporting Information of
 
-    Q. Tang, "A Unified Theory for Generalized Step-Growth Polymerization:
+    Q. Tang, "A Theory for Generalized AA+BB Step-Growth Polymerization:
     From Flory's Equal-Reactivity to Kinetic Symmetry-Breaking"
 
 and cross-validated against the regression anchors published in the symer
@@ -63,9 +63,14 @@ def pB_of(b0: float, b1: float) -> float:
 
 
 def carothers_xn(r: float, pB: float) -> float:
-    """All-species number-average DP, Eq. (9):  Xn = (1+r)/(1+r-2 pB)."""
-    if 1.0 + r - 2.0 * pB <= 0:
-        raise ValueError("requires 1 + r - 2 pB > 0")
+    """All-species number-average DP, Eq. (9):  Xn = (1+r)/(1+r-2 pB).
+
+    Physical inputs satisfy finite r > 0 and 0 <= pB <= min(1, r).
+    """
+    if not (math.isfinite(r) and r > 0.0):
+        raise ValueError("r must be positive and finite")
+    if not (math.isfinite(pB) and 0.0 <= pB <= min(1.0, r)):
+        raise ValueError("pB must be finite and satisfy 0 <= pB <= min(1, r)")
     return (1.0 + r) / (1.0 + r - 2.0 * pB)
 
 
@@ -101,15 +106,16 @@ def _solve_b0(pB: float, alpha: float, tol: float = 1e-15, max_iter: int = 200) 
     pB_max = _pB_max(alpha)
     if pB > pB_max * (1.0 + 1e-9) + 1e-12:
         raise ValueError(
-            f"pB={pB:g} is not reachable on the alpha={alpha:g} trajectory: "
-            f"the maximum conversion along it is pB_max={pB_max:.6g} "
-            "(small alpha caps the attainable conversion)."
+            f"pB={pB:g} is not reachable in double precision on the alpha={alpha:g} trajectory: "
+            f"the largest resolved conversion is pB_max={pB_max:.6g}. "
+            "This floating-point limit is not a physical conversion cap."
         )
 
     def g(b: float) -> float:
         return 1.0 - b - b1_trajectory(b, alpha) / 2.0 - pB
 
-    lo, hi = 1e-300, 1.0
+    # Match the lower end of _pB_max's numerical reachability scan.
+    lo, hi = 1e-323, 1.0
     flo, fhi = g(lo), g(hi)
     if flo == 0.0:
         return lo
@@ -137,8 +143,8 @@ def xw_all(r: float, pB: float, alpha: float) -> float:
 
     with (b0, b1) taken on the trajectory b1(b0; alpha) at the given pB.
     """
-    if r <= 0 or not 0.0 < pB < 1.0:
-        raise ValueError("require r > 0 and 0 < pB < 1")
+    if not (math.isfinite(r) and math.isfinite(pB) and r > 0.0 and 0.0 < pB <= min(1.0, r)):
+        raise ValueError("require finite r > 0 and 0 < pB <= min(1, r)")
     b0 = _solve_b0(pB, alpha)
     b1 = b1_trajectory(b0, alpha)
     pA = pB / r
@@ -234,8 +240,8 @@ def xw_terminal_r_gt_1(r: float) -> float:
 
     obtained from (S7.7) with pB = 1, pA = 1/r, qB = 0, w = (r-1)/r.
     """
-    if r <= 1.0:
-        raise ValueError("requires r > 1")
+    if not (math.isfinite(r) and r > 1.0):
+        raise ValueError("requires finite r > 1")
     return (r * r + 6.0 * r + 1.0) / ((r - 1.0) * (r + 1.0))
 
 
@@ -246,6 +252,9 @@ def xw_terminal_r_gt_1(r: float) -> float:
 
 def two_site_rhs(t, y, alpha: float, r: float, k: float = 1.0):
     """Two-site ODEs in reduced time tau = 2 k [BB]_0 t (paper B SI S1.x).
+
+    The argument ``k`` is retained for backward API compatibility but is not
+    used: k has already been absorbed into the reduced time tau.
 
     State y = (b0, b1) with b2 = 1 - b0 - b1; pB = 1 - b0 - b1/2;
     sigma = [A]/[BB]_0 = 2 (r - pB).

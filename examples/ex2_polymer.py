@@ -25,14 +25,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 
-try:
-    import a2sp  # noqa: F401  (prefer the installed package)
-except ImportError:  # dev checkout / zero-install usage
+if os.environ.get("A2SP_TEST_INSTALLED") != "1":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from a2sp.core import integrate, reduced_solution  # noqa: E402

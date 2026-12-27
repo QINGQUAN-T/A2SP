@@ -25,11 +25,17 @@ def integrate(rhs, y0, t0: float, t_end: float, n_steps: int, record_every: int 
     """
     if not isinstance(n_steps, (int, np.integer)) or n_steps <= 0:
         raise ValueError("n_steps must be a positive integer")  # audit H3 fix
+    if not (np.isfinite(t0) and np.isfinite(t_end)):
+        raise ValueError("t0 and t_end must be finite")
+    if not isinstance(record_every, (int, np.integer)) or record_every <= 0:
+        raise ValueError("record_every must be a positive integer")
     y = np.array(y0, dtype=float)
+    if not np.all(np.isfinite(y)):
+        raise ValueError("y0 must contain only finite values")
     h = (t_end - t0) / n_steps
     ts, ys = [], []
     t = t0
-    step_rec = max(1, int(record_every))  # audit L1 fix (dead branch removed)
+    step_rec = int(record_every)
     for k in range(n_steps):
         if k % step_rec == 0:
             ts.append(t)

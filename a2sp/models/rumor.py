@@ -7,13 +7,15 @@ are transcribed from
 
     Q. Tang, "Terminal-state theorems for a two-stage Maki-Thompson rumor
     model: final size, stifler composition, and non-identifiability from
-    pooled statistics" (arXiv preprint; number pending)
+    pooled statistics" (arXiv:2610.41206)
 
 and cross-checked against the symer kernel README (frozen inventory law,
 tail trichotomy, carrier-factor cancellation rows).
 """
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
@@ -38,8 +40,8 @@ def frozen_inventory(alpha: float, mu: float) -> tuple[float, float]:
     independent of the seeding size (Theorem 2 of paper A; frozen
     inventory law). x1 = fresh-stifled share, x2 = re-activated share.
     """
-    if alpha <= 0 or mu <= 0:
-        raise ValueError("require alpha > 0 and mu > 0")
+    if not (math.isfinite(alpha) and math.isfinite(mu) and alpha > 0 and mu > 0):
+        raise ValueError("require finite alpha > 0 and mu > 0")
     s = alpha + mu
     return (mu / s, alpha / s)
 
@@ -49,8 +51,8 @@ def fingerprint_invert(x1: float, x2: float, mu: float) -> float:
 
         alpha = mu * x2 / x1   (exact; no calibration).
     """
-    if x1 <= 0 or mu <= 0:
-        raise ValueError("require x1 > 0 and mu > 0")
+    if not (math.isfinite(x1) and math.isfinite(x2) and math.isfinite(mu) and x1 > 0 and x2 >= 0 and mu > 0):
+        raise ValueError("require finite x1 > 0, x2 >= 0 and mu > 0")
     return mu * x2 / x1
 
 
@@ -139,8 +141,10 @@ def frozen_inventory_exact(alpha: float, mu: float, quad_points: int = 200_001) 
     machine-accurate for every gamma > 0, including gamma < 1 where the
     integrand has an integrable power-law singularity at i -> 0.
     """
-    if not (alpha > 0.0 and mu > 0.0):
-        raise ValueError("require alpha > 0 and mu > 0")
+    if not (math.isfinite(alpha) and math.isfinite(mu) and alpha > 0.0 and mu > 0.0):
+        raise ValueError("require finite alpha > 0 and mu > 0")
+    if not isinstance(quad_points, (int, np.integer)) or quad_points < 2:
+        raise ValueError("quad_points must be an integer >= 2")
     gamma = alpha + mu
     eps = 1e-9
     i0 = 1.0 - eps
@@ -217,8 +221,18 @@ def terminal_composition_ode(
     """
     from ..core import integrate as _int
 
-    if not (alpha > 0.0 and mu > 0.0):
-        raise ValueError("require alpha > 0 and mu > 0")
+    if not (math.isfinite(alpha) and math.isfinite(mu) and alpha > 0.0 and mu > 0.0):
+        raise ValueError("require finite alpha > 0 and mu > 0")
+    if not (math.isfinite(eps) and 0.0 < eps < 1.0):
+        raise ValueError("eps must be finite and lie in (0, 1)")
+    if not (math.isfinite(t_end) and t_end > 0.0):
+        raise ValueError("t_end must be positive and finite")
+    if not isinstance(n, (int, np.integer)) or n <= 0:
+        raise ValueError("n must be a positive integer")
+    if not (math.isfinite(rtol) and rtol > 0.0):
+        raise ValueError("rtol must be positive and finite")
+    if not isinstance(max_rounds, (int, np.integer)) or max_rounds <= 0:
+        raise ValueError("max_rounds must be a positive integer")
 
     def rhs(t, y):
         return mean_field_rhs(t, y, alpha, mu)

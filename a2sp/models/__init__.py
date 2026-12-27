@@ -1,5 +1,5 @@
 """Domain instantiations of the A2SP kernel."""
 
-from . import polymer, rumor
+from . import machine, polymer, rumor
 
-__all__ = ["polymer", "rumor"]
+__all__ = ["polymer", "rumor", "machine"]

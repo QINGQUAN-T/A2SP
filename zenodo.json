@@ -1,0 +1,56 @@
+{
+  "title": "A2SP: Asymmetric Two-Step Pairing framework toolkit",
+  "version": "v0.2.1",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Tang, Qingquan",
+      "affiliation": "College of Materials Science and Engineering, State Key Laboratory of New Textile Materials and Advanced Processing, Hubei Key Laboratory for New Textile Materials and Applications, Wuhan Textile University, Wuhan 430200, China",
+      "email": "qqtang@wtu.edu.cn"
+    }
+  ],
+  "description": "<p>Reference implementation of the Asymmetric Two-Step Pairing (A2SP) framework: one pairing kernel for domains sharing the two-step pairing structure. Every A2SP channel rate carries a common carrier factor that cancels exactly in the reduced trajectory equations dY/dX = -1 + kappa*Y/X (resonance line kappa = 1), leaving closed-form, fit-free laws. <strong>Attribution:</strong> the kernel — the reduced trajectory equation and its closed form — was first derived for the reactive-intermediate polycondensation by Kihara, Komatsu, Takata &amp; Endo, Macromolecules 1999, 32, 4776-4783 (Appendix, Eq. (15); their kappa is the kernel kappa used here); the toolkit implements that conceded two-step core as a chemistry-neutral building block, and the domain-specific terminal-state, distributional and design theory built on it is the toolkit's own layer. <strong>Three domains share one core:</strong> (i) generalized AA+BB step-growth polymerization (the kernel source; Q. Tang, ChemRxiv preprint 10.26434/chemrxiv.15009468/v1), (ii) two-stage rumor spreading (Maki-Thompson cascade; arXiv:2610.41206), and (iii) two-station molecular machines with effective kinetic gating (introduced in v0.2.0: ensemble-averaged primed/paused inventory at fuel exhaustion, alpha-free complete-conversion branch, and a gating inversion protocol). Ships three runnable examples (rumor model: mean-field ODEs, Gillespie SSA, configuration-model network cascade; step-growth polymerization: reduced trajectories, terminal arrest, published regression anchors; molecular machines: primed trajectories, freeze vs exhaustion, gating inversion), four regression suites and stochastic engines with recorded seeds for reproducibility. Version 0.2.1 clarifies the domain-extension contract and hardens inversion, numerical-input, natural-termination, and pytest behavior.</p>",
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": [
+    "A2SP",
+    "asymmetric two-step pairing",
+    "step-growth polymerization",
+    "kinetic asymmetry",
+    "rumour spreading",
+    "Maki-Thompson",
+    "molecular machines",
+    "allosteric cooperativity",
+    "molecular shuttles",
+    "exact solutions",
+    "Flory",
+    "Carothers"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1021/ma981835l",
+      "relation": "references",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "arXiv:2610.41206",
+      "relation": "isDescribedBy",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.26434/chemrxiv.15009468/v1",
+      "relation": "isDescribedBy",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.5281/zenodo.23282847",
+      "relation": "references",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "10.5281/zenodo.23973859",
+      "relation": "references",
+      "resource_type": "dataset"
+    }
+  ]
+}
